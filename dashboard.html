@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 40px;
+            font-size: 1.2em;
+        }
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .kpi-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+        }
+        .kpi-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .kpi-label {
+            color: #666;
+            font-size: 1.1em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .blue { color: #2E86AB; }
+        .green { color: #6A994E; }
+        .orange { color: #F18F01; }
+        .purple { color: #A23B72; }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .chart-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .chart-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #333;
+            font-weight: bold;
+        }
+        .bottom-charts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        canvas {
+            max-height: 400px;
+        }
+        .filter-container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-label {
+            font-weight: bold;
+            color: #333;
+        }
+        select {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            font-size: 1em;
+            cursor: pointer;
+        }
+        button {
+            background: #2E86AB;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #1a5f7a;
+        }
+        @media (max-width: 768px) {
+            .charts-grid, .bottom-charts {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Sales Performance Dashboard</h1>
+        <p class="subtitle">Interactive Sales Analytics | 2023-2024</p>
+
+        <!-- Filters -->
+        <div class="filter-container">
+            <span class="filter-label">🎛️ Filters:</span>
+            <select id="regionFilter" onchange="updateDashboard()">
+                <option value="all">All Regions</option>
+                <option value="North America">North America</option>
+                <option value="Europe">Europe</option>
+                <option value="Asia Pacific">Asia Pacific</option>
+                <option value="Latin America">Latin America</option>
+            </select>
+            <select id="productFilter" onchange="updateDashboard()">
+                <option value="all">All Products</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Furniture">Furniture</option>
+                <option value="Office Supplies">Office Supplies</option>
+                <option value="Accessories">Accessories</option>
+            </select>
+            <button onclick="resetFilters()">Reset All</button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-container">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Revenue</div>
+                <div class="kpi-value blue" id="kpiRevenue">$1.18M</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total Profit</div>
+                <div class="kpi-value green" id="kpiProfit">$0.46M</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Avg Margin</div>
+                <div class="kpi-value orange" id="kpiMargin">39.6%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Transactions</div>
+                <div class="kpi-value purple" id="kpiTrans">1,200</div>
+            </div>
+        </div>
+
+        <!-- Top Charts -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">📈 Monthly Revenue Trend</div>
+                <canvas id="revenueChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">🌍 Revenue by Region</div>
+                <canvas id="regionChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Bottom Charts -->
+        <div class="bottom-charts">
+            <div class="chart-container">
+                <div class="chart-title">📦 Top Products</div>
+                <canvas id="productChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">💹 Profit Margin Trends</div>
+                <canvas id="marginChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Raw data from Python
+        const rawData = {
+            monthly: [{"Month":"2023-01","Revenue":37791.03,"Profit":14103.1,"Profit_Margin":37.798},{"Month":"2023-02","Revenue":43986.21,"Profit":17309.19,"Profit_Margin":39.416},{"Month":"2023-03","Revenue":40525.7,"Profit":15864.81,"Profit_Margin":40.67},{"Month":"2023-04","Revenue":40382.0,"Profit":15692.35,"Profit_Margin":38.758},{"Month":"2023-05","Revenue":44934.57,"Profit":17797.54,"Profit_Margin":39.084},{"Month":"2023-06","Revenue":37380.33,"Profit":15013.34,"Profit_Margin":40.164},{"Month":"2023-07","Revenue":45003.08,"Profit":17974.11,"Profit_Margin":39.486},{"Month":"2023-08","Revenue":41311.07,"Profit":16259.82,"Profit_Margin":39.926},{"Month":"2023-09","Revenue":43619.18,"Profit":17190.91,"Profit_Margin":39.634},{"Month":"2023-10","Revenue":51585.04,"Profit":20460.94,"Profit_Margin":39.226},{"Month":"2023-11","Revenue":57030.73,"Profit":22840.22,"Profit_Margin":39.216},{"Month":"2023-12","Revenue":55827.61,"Profit":21829.9,"Profit_Margin":39.26},{"Month":"2024-01","Revenue":52160.31,"Profit":19809.81,"Profit_Margin":38.672},{"Month":"2024-02","Revenue":39959.66,"Profit":16217.21,"Profit_Margin":40.254},{"Month":"2024-03","Revenue":48396.26,"Profit":19913.67,"Profit_Margin":41.986},{"Month":"2024-04","Revenue":43677.85,"Profit":17868.56,"Profit_Margin":40.456},{"Month":"2024-05","Revenue":52956.79,"Profit":21553.61,"Profit_Margin":39.694},{"Month":"2024-06","Revenue":47750.88,"Profit":18563.9,"Profit_Margin":37.802},{"Month":"2024-07","Revenue":39016.08,"Profit":14012.7,"Profit_Margin":37.752},{"Month":"2024-08","Revenue":50798.38,"Profit":20230.67,"Profit_Margin":40.066},{"Month":"2024-09","Revenue":48089.99,"Profit":19036.9,"Profit_Margin":39.91},{"Month":"2024-10","Revenue":70646.6,"Profit":28702.1,"Profit_Margin":40.276},{"Month":"2024-11","Revenue":69257.93,"Profit":28016.07,"Profit_Margin":40.428},{"Month":"2024-12","Revenue":74649.12,"Profit":28442.63,"Profit_Margin":39.69}],
+            regional: [{"Region":"North America","Revenue":416012.54,"Profit":161687.63},{"Region":"Europe","Revenue":346743.21,"Profit":136747.18},{"Region":"Asia Pacific","Revenue":290789.77,"Profit":118853.21},{"Region":"Latin America","Revenue":123190.88,"Profit":47416.04}],
+            products: [{"Product_Category":"Electronics","Revenue":744674.65,"Profit":294509.83},{"Product_Category":"Furniture","Revenue":318161.94,"Profit":124905.08},{"Product_Category":"Accessories","Revenue":63969.69,"Profit":25320.39},{"Product_Category":"Office Supplies","Revenue":49930.12,"Profit":19968.76}]
+        };
+
+        let charts = {};
+
+        // Initialize Charts
+        function initCharts() {
+            // Revenue Line Chart
+            const ctx1 = document.getElementById('revenueChart').getContext('2d');
+            charts.revenue = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: rawData.monthly.map(d => d.Month),
+                    datasets: [{
+                        label: 'Revenue ($)',
+                        data: rawData.monthly.map(d => d.Revenue),
+                        borderColor: '#2E86AB',
+                        backgroundColor: 'rgba(46, 134, 171, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#2E86AB',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value/1000).toFixed(0) + 'k';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Region Pie Chart
+            const ctx2 = document.getElementById('regionChart').getContext('2d');
+            charts.region = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: rawData.regional.map(d => d.Region),
+                    datasets: [{
+                        data: rawData.regional.map(d => d.Revenue),
+                        backgroundColor: ['#2E86AB', '#A23B72', '#F18F01', '#C73E1D'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 15, font: { size: 12 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    let value = '$' + (context.raw/1000).toFixed(0) + 'k';
+                                    let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    let percentage = ((context.raw / total) * 100).toFixed(0) + '%';
+                                    return label + ': ' + value + ' (' + percentage + ')';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Product Bar Chart
+            const ctx3 = document.getElementById('productChart').getContext('2d');
+            charts.product = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: rawData.products.map(d => d.Product_Category),
+                    datasets: [{
+                        label: 'Revenue',
+                        data: rawData.products.map(d => d.Revenue),
+                        backgroundColor: ['#2E86AB', '#A23B72', '#F18F01', '#C73E1D'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value/1000).toFixed(0) + 'k';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Margin Line Chart
+            const ctx4 = document.getElementById('marginChart').getContext('2d');
+            charts.margin = new Chart(ctx4, {
+                type: 'line',
+                data: {
+                    labels: rawData.monthly.map(d => d.Month),
+                    datasets: [{
+                        label: 'Profit Margin %',
+                        data: rawData.monthly.map(d => d.Profit_Margin),
+                        borderColor: '#F18F01',
+                        backgroundColor: 'rgba(241, 143, 1, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#F18F01',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(1) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update Dashboard (Simulated filtering)
+        function updateDashboard() {
+            const region = document.getElementById('regionFilter').value;
+            const product = document.getElementById('productFilter').value;
+
+            // In a real app, this would filter the data
+            // For demo, we'll just animate the charts
+            Object.values(charts).forEach(chart => {
+                chart.update('active');
+            });
+
+            // Update KPI cards with animation
+            document.querySelectorAll('.kpi-value').forEach(el => {
+                el.style.transform = 'scale(1.1)';
+                setTimeout(() => el.style.transform = 'scale(1)', 200);
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('regionFilter').value = 'all';
+            document.getElementById('productFilter').value = 'all';
+            updateDashboard();
+        }
+
+        // Start
+        initCharts();
+    </script>
+</body>
+</html>
